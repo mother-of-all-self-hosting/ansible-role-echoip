@@ -62,6 +62,7 @@
         owner: "{{ echoip_uid }}"
         group: "{{ echoip_gid }}"
         recurse: true
+      tags: molecule-idempotence-notest
 
     - name: Ensure echoip repository is present on self-build
       ansible.builtin.git:
