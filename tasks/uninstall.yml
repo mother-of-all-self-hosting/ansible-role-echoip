@@ -43,6 +43,7 @@
               {{ echoip_container_network }}
           register: echoip_network_deletion_result
           changed_when: echoip_container_network in echoip_network_deletion_result.stdout
+          failed_when: echoip_network_deletion_result.rc != 0 and 'not found' not in echoip_network_deletion_result.stderr
 
     - name: Ensure echoip path does not exist
       ansible.builtin.file:
