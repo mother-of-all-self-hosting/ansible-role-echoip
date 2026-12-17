@@ -54,6 +54,7 @@ jobs:
           # upstream breaking the build. It is also cheap here - a single Go
           # binary, a few minutes, no version bump to wait for.
           - default-selfbuild
+          - default-stale-container
       fail-fast: false
 
     env:
