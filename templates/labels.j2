@@ -13,45 +13,21 @@ traefik.enable=true
 traefik.docker.network={{ echoip_container_labels_traefik_docker_network }}
 {% endif %}
 
-{% set middlewares = [] %}
-
-{% if echoip_container_labels_traefik_middleware_basic_auth_enabled %}
-{% set middlewares = middlewares + [echoip_identifier + '-basic-auth'] %}
-traefik.http.middlewares.{{ echoip_identifier }}-basic-auth.basicauth.users={{ echoip_container_labels_traefik_middleware_basic_auth_users }}
-{% endif %}
-
-{% if echoip_container_labels_traefik_path_prefix != '/' %}
-traefik.http.middlewares.{{ echoip_identifier }}-slashless-redirect.redirectregex.regex=^(https?://[^/]+{{ echoip_container_labels_traefik_path_prefix | regex_escape }})$
-traefik.http.middlewares.{{ echoip_identifier }}-slashless-redirect.redirectregex.replacement=${1}/
-{% set middlewares = middlewares + [echoip_identifier + '-slashless-redirect'] %}
-{% endif %}
-
-{% if echoip_container_labels_traefik_path_prefix != '/' %}
-traefik.http.middlewares.{{ echoip_identifier }}-strip-prefix.stripprefix.prefixes={{ echoip_container_labels_traefik_path_prefix }}
-{% set middlewares = middlewares + [echoip_identifier + '-strip-prefix'] %}
-{% endif %}
-
-{% if echoip_container_labels_traefik_additional_request_headers.keys() | length > 0 %}
-{% for name, value in echoip_container_labels_traefik_additional_request_headers.items() %}
-traefik.http.middlewares.{{ echoip_identifier }}-add-request-headers.headers.customrequestheaders.{{ name }}={{ value }}
+{% for middleware in echoip_container_labels_traefik_http_middlewares | sort (attribute='priority,name') %}
+{% if middleware.config | default({}) | items() | length > 0 %}
+{% for key, value in middleware.config.items() %}
+traefik.http.middlewares.{{ middleware.name }}.{{ middleware.type }}.{{ middleware.config_key_prefix | default('') }}{{ key }}={{ value }}
 {% endfor %}
-{% set middlewares = middlewares + [echoip_identifier + '-add-request-headers'] %}
 {% endif %}
-
-{% if echoip_container_labels_traefik_additional_response_headers.keys() | length > 0 %}
-{% for name, value in echoip_container_labels_traefik_additional_response_headers.items() %}
-traefik.http.middlewares.{{ echoip_identifier }}-add-response-headers.headers.customresponseheaders.{{ name }}={{ value }}
 {% endfor %}
-{% set middlewares = middlewares + [echoip_identifier + '-add-response-headers'] %}
-{% endif %}
 
 traefik.http.routers.{{ echoip_identifier }}.rule={{ echoip_container_labels_traefik_rule }}
 {% if echoip_container_labels_traefik_priority | int > 0 %}
 traefik.http.routers.{{ echoip_identifier }}.priority={{ echoip_container_labels_traefik_priority }}
 {% endif %}
 traefik.http.routers.{{ echoip_identifier }}.service={{ echoip_identifier }}
-{% if middlewares | length > 0 %}
-traefik.http.routers.{{ echoip_identifier }}.middlewares={{ middlewares | join(',') }}
+{% if echoip_container_labels_traefik_http_middlewares | length > 0 %}
+traefik.http.routers.{{ echoip_identifier }}.middlewares={{ echoip_container_labels_traefik_http_middlewares | sort (attribute='priority,name') | map(attribute='name') | join(',') }}
 {% endif %}
 traefik.http.routers.{{ echoip_identifier }}.entrypoints={{ echoip_container_labels_traefik_entrypoints }}
 traefik.http.routers.{{ echoip_identifier }}.tls={{ echoip_container_labels_traefik_tls | to_json }}

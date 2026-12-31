@@ -106,6 +106,66 @@ echoip_container_labels_traefik_additional_response_headers_auto: |
   }}
 echoip_container_labels_traefik_additional_response_headers_custom: {}
 
+# A list of middlewares to add to the service.
+# Add your own via the `echoip_container_labels_traefik_http_middlewares_custom` variable.
+echoip_container_labels_traefik_http_middlewares: "{{ echoip_container_labels_traefik_http_middlewares_default + echoip_container_labels_traefik_http_middlewares_auto + echoip_container_labels_traefik_http_middlewares_custom }}"
+echoip_container_labels_traefik_http_middlewares_default: |
+  {{
+    ([{
+      'priority': 1000,
+      'name': (echoip_identifier + '-basic-auth'),
+      'type': 'basicauth',
+      'config': {
+        'users': echoip_container_labels_traefik_middleware_basic_auth_users
+      },
+    }] if echoip_container_labels_traefik_middleware_basic_auth_enabled else [])
+
+    +
+
+    ([{
+      'priority': 2000,
+      'name': (echoip_identifier + '-slashless-redirect'),
+      'type': 'redirectregex',
+      'config': {
+        'regex': '^(https?://[^/]+' + echoip_container_labels_traefik_path_prefix | regex_escape + ')$',
+        'replacement': '${1}/',
+      },
+    }] if echoip_container_labels_traefik_path_prefix != '/' else [])
+
+    +
+
+    ([{
+      'priority': 3000,
+      'name': (echoip_identifier + '-strip-prefix'),
+      'type': 'stripprefix',
+      'config': {
+        'prefixes': echoip_container_labels_traefik_path_prefix,
+      },
+    }] if echoip_container_labels_traefik_path_prefix != '/' else [])
+
+    +
+
+    ([{
+      'priority': 4000,
+      'name': (echoip_identifier + '-add-request-headers'),
+      'type': 'headers',
+      'config_key_prefix': 'customrequestheaders.',
+      'config': echoip_container_labels_traefik_additional_request_headers,
+    }] if echoip_container_labels_traefik_additional_request_headers.keys() | length > 0 else [])
+
+    +
+
+    ([{
+      'priority': 5000,
+      'name': (echoip_identifier + '-add-response-headers'),
+      'type': 'headers',
+      'config_key_prefix': 'customresponseheaders.',
+      'config': echoip_container_labels_traefik_additional_response_headers,
+    }] if echoip_container_labels_traefik_additional_response_headers.keys() | length > 0 else [])
+  }}
+echoip_container_labels_traefik_http_middlewares_auto: []
+echoip_container_labels_traefik_http_middlewares_custom: []
+
 # echoip_container_labels_additional_labels contains a multiline string with additional labels to add to the container label file.
 # See `../templates/labels.j2` for details.
 # To add your own custom labels, use `echoip_container_labels_additional_labels_custom`
